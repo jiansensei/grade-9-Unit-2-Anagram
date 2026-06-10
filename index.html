@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elite Quiz Arena</title>
+    <style>
+      :root {
+        --neon-blue: #00d2ff;
+        --neon-purple: #9d50bb;
+        --glass: rgba(255, 255, 255, 0.05);
+      }
+      body {
+        /* Palitan ang "Segoe UI, sans-serif" ng pinili mong font */
+        font-family: "Poppins", sans-serif;
+
+        /* Dagdag tip para mas maganda ang text */
+        -webkit-font-smoothing: antialiased;
+        background: radial-gradient(circle at top right, #2d3436, #000000);
+        color: white;
+
+        margin: 0;
+        height: 100vh; /* Puno ang height ng screen */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px; /* Binawasan ang padding para magkasya */
+        overflow: hidden; /* Bawal mag-scroll ang buong page */
+      }
+
+      .container {
+        display: flex;
+        gap: 20px;
+        width: 100%;
+        max-width: 1200px; /* Limitahan ang lapad para hindi masyadong malayo */
+        flex-grow: 1; /* Hayaan ang container na kumuha ng natitirang space */
+        overflow: hidden;
+        justify-content: center;
+        align-items: center; /* I-center nang maigi */
+        padding-bottom: 20px;
+      }
+      .team-box {
+        background: var(--glass);
+        backdrop-filter: blur(15px);
+        border-radius: 25px;
+        width: 100%; /* Gamitin ang 100% ng flex container */
+        max-width: 600px; /* Limitahan ang lapad para hindi masyadong malaki */
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        flex-direction: column;
+
+        /* ITO ANG MAHALAGA: Limitahan ang taas ng box */
+        max-height: 85vh;
+        overflow: hidden;
+      }
+
+      .team-header {
+        display: flex;
+        flex-direction: row; /* Side-by-side */
+        justify-content: space-between; /* Pushes Name left, Score right */
+        align-items: center; /* Centers them vertically */
+        padding: 20px 30px;
+        background: rgba(0, 0, 0, 0.2);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .team-header h2 {
+        margin: 0;
+        font-size: 2rem;
+      }
+
+      .team-header .score {
+        font-size: 3rem; /* Slightly reduced to fit nicely */
+        margin: 0;
+      }
+
+      /* The scrollable area */
+      .board {
+        padding: 20px 30px;
+        flex-grow: 1; /* Ito ang nagpapalawak sa board */
+        overflow-y: auto; /* DITO: Kung mahaba ang content, mag-i-scroll lang siya sa loob */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start; /* Gawing flex-start para hindi tumalon ang content */
+      }
+      /* Ensure actions stay at the bottom */
+      .action-area {
+        padding: 15px;
+        border-top: 1px solid transparent;
+      }
+
+      /* REFINED TIMER UI */
+      .timer-container {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        margin: 10px auto 20px auto;
+      }
+      .timer-svg {
+        transform: rotate(-90deg);
+      }
+      .timer-circle-bg {
+        fill: none;
+        stroke: #333;
+        stroke-width: 6;
+      }
+      .timer-circle {
+        fill: none;
+        stroke: url(#gradient);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-dasharray: 251;
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset 1s linear;
+      }
+      .timer-text {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+      }
+
+      .tile:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 10px 20px rgba(0, 210, 255, 0.4);
+      }
+
+      .tile {
+        font-size: 2rem;
+        padding: 20px 30px; /* Mas malawak na click area */
+        margin: 12px;
+        touch-action: manipulation; /* Pigilan ang double-tap zoom sa browser */
+        user-select: none; /* Iwasan ang text selection habang nag-ta-tap */
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Mas bouncy na transition */
+        font-size: 1.8rem;
+        background: linear-gradient(
+          45deg,
+          var(--neon-blue),
+          var(--neon-purple)
+        );
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        display: inline-block;
+        transition: 0.2s;
+      }
+      /* Dagdag sa CSS */
+      .tile:active {
+        transform: scale(0.9); /* Mag-i-shrink nang konti kapag na-touch */
+        background: #008fb3; /* Mas dark na kulay kapag pinindot */
+      }
+      .slots-area {
+        margin-top: 30px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .slot {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 60px;
+        height: 70px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        font-size: 2.5rem;
+        font-weight: bold;
+        flex-direction: column;
+        border: 2px solid transparent;
+      }
+      /* Styling the slots to look better on reveal */
+      .slot.correct {
+        border-color: #27ae60 !important;
+        background: rgba(39, 174, 96, 0.2) !important;
+        color: #2ecc71;
+      }
+
+      .slot.incorrect {
+        border-color: #e74c3c !important;
+        background: rgba(231, 76, 60, 0.2) !important;
+        color: #e74c3c;
+      }
+      .correct-answer-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+      }
+
+      .correct-answer-tile {
+        font-size: 1.2rem;
+        padding: 8px 15px;
+        background: #27ae60; /* Green color */
+        color: white;
+        border-radius: 6px;
+        font-weight: bold;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-5px);
+        }
+        75% {
+          transform: translateX(5px);
+        }
+      }
+      .slot.incorrect {
+        animation: shake 0.3s ease-in-out;
+      }
+      /* Add a transition for the reveal */
+      .slot {
+        transition: all 0.3s ease;
+      }
+      .result-icon {
+        position: absolute;
+        top: -25px;
+        font-size: 1.2rem;
+      }
+      .feedback {
+        font-size: 1.4rem;
+        margin: 20px 0;
+        font-weight: bold;
+        color: var(--neon-blue);
+        min-height: 24px;
+      }
+      button {
+        background: linear-gradient(90deg, #ff7675, #d63031);
+        color: white;
+        padding: 12px 30px;
+        border-radius: 50px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        margin: 5px;
+        transition: 0.2s;
+      }
+      button:hover {
+        transform: scale(1.05);
+      }
+      #winnerModal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+      .tile.disabled {
+        background: #555 !important;
+        cursor: not-allowed;
+        opacity: 0.6;
+        pointer-events: none; /* Hindi na maki-click */
+      }
+      .applause {
+        position: fixed;
+        font-size: 3rem;
+        animation: floatUp 2s linear forwards;
+        pointer-events: none;
+        z-index: 2000;
+      }
+
+      .score-floater {
+        position: absolute;
+        font-size: 5rem; /* Ginawang mas malaki (5rem) */
+        font-weight: 900;
+        color: #00d2ff;
+        text-shadow: 0 0 20px rgba(0, 210, 255, 0.8);
+        animation: floatUpFade 3s ease-out forwards; /* Ginawang 3s ang duration */
+        pointer-events: none;
+        z-index: 100;
+        top: 40%; /* Inayos ang position para mas nasa gitna */
+        left: 50%;
+        transform: translateX(-50%); /* Para sakto sa center */
+      }
+
+      @keyframes floatUpFade {
+        0% {
+          transform: translateY(0) scale(0.5);
+          opacity: 0;
+        }
+        20% {
+          transform: translateY(-20px) scale(1.2);
+          opacity: 1;
+        } /* May konting "pop" effect */
+        100% {
+          transform: translateY(-150px) scale(1);
+          opacity: 0;
+        } /* Mas mataas ang lipad */
+      }
+      /* Para sa Hamburger */
+      #hamburger {
+        position: fixed !important;
+        top: 15px;
+        left: 20px;
+        z-index: 9999 !important; /* Siguradong nasa tuktok */
+        cursor: pointer;
+        color: white;
+        font-size: 2rem;
+        /* Add shadow para kitang-kita kahit anong kulay ng background */
+        text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+      }
+
+      /* General Modal Style */
+      .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        justify-content: center;
+        align-items: center;
+        z-index: 5000;
+      }
+
+      .modal-content {
+        background: #2d3436;
+        padding: 40px;
+        border-radius: 20px;
+        border: 2px solid var(--neon-blue);
+        text-align: center;
+        color: white;
+      }
+    </style>
+  </head>
+  <!-- HOW TO PLAY MODAL -->
+  <div
+    id="howToModal"
+    style="
+      display: flex;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    "
+  >
+    <div
+      style="
+        text-align: left;
+        background: #2d3436;
+        padding: 30px;
+        border-radius: 20px;
+        border: 2px solid var(--neon-blue);
+        max-width: 500px;
+        color: white;
+        font-family: &quot;Poppins&quot;, sans-serif;
+      "
+    >
+      <h1 style="text-align: center; color: var(--neon-blue)">How to Play</h1>
+
+      <p>
+        <strong>1. Start the Game / ゲーム開始</strong><br />
+        Click "Start Game" to begin. Each team has 20 seconds per question.<br />
+        <small
+          >「Start
+          Game」を押して開始します。各チーム、1問につき20秒の制限時間があります。</small
+        >
+      </p>
+
+      <p>
+        <strong>2. Solve the Puzzle / パズルを解く</strong><br />
+        Tap the letters or words to place them into the slots. Use "Reset" if
+        you make a mistake.<br />
+        <small
+          >表示されている文字や単語をタップしてスロットに入れます。間違えた場合は「Reset」ボタンを使ってください。</small
+        >
+      </p>
+
+      <p>
+        <strong>3. Scoring System / スコアリング</strong><br />
+        You earn 1 point for every correct letter or word placed in the right
+        slot!<br />
+        <small
+          >正解の文字や単語をスロットに入れるごとに、1ポイント獲得できます！</small
+        >
+      </p>
+
+      <p>
+        <strong>4. Automatic Finish / 自動終了</strong><br />
+        The game will automatically check your answer. Once the last question is
+        answered, the final total score and winner will be displayed.<br />
+        <small
+          >回答は自動的に採点されます。最後の問題が終わると、自動的に最終合計スコアと勝者が表示されます。</small
+        >
+      </p>
+
+      <div style="text-align: center; margin-top: 20px">
+        <button
+          onclick="startGame()"
+          style="padding: 10px 40px; font-size: 1.2rem"
+        >
+          Start Game
+        </button>
+      </div>
+    </div>
+  </div>
+  <body>
+    <!-- HAMBURGER MENU -->
+    <div id="hamburger">☰</div>
+
+    <div id="settingsModal" class="overlay">
+      <div class="modal-content">
+        <h2>Settings</h2>
+        <button onclick="manualEndGame()" class="btn-end">END GAME</button>
+        <button onclick="closeModal('settingsModal')">Close</button>
+      </div>
+    </div>
+    <div class="container">
+      <div class="team-box" id="teamA">
+        <div class="team-header" style="background: #ff3838">
+          <div
+            class="question-counter"
+            id="counterA"
+            style="font-size: 1.2rem; font-weight: bold"
+          ></div>
+          <h2>BOYS</h2>
+          <div class="score">0</div>
+        </div>
+
+        <div class="timer-container">
+          <svg class="timer-svg" width="80" height="80">
+            <defs>
+              <linearGradient id="gradient">
+                <stop offset="0%" stop-color="#00d2ff" />
+                <stop offset="100%" stop-color="#9d50bb" />
+              </linearGradient>
+            </defs>
+            <circle class="timer-circle-bg" cx="40" cy="40" r="37" />
+            <circle class="timer-circle" id="circleA" cx="40" cy="40" r="37" />
+          </svg>
+          <div class="timer-text" id="timerA">20</div>
+        </div>
+        <div class="board"></div>
+        <div class="feedback"></div>
+        <div class="action-area"></div>
+      </div>
+      <div class="team-box" id="teamB">
+        <div class="team-header" style="background: #3c82f7">
+          <div
+            class="question-counter"
+            id="counterB"
+            style="font-size: 1.2rem; font-weight: bold"
+          ></div>
+          <h2>GIRLS</h2>
+          <div class="score">0</div>
+        </div>
+        <div class="timer-container">
+          <svg class="timer-svg" width="80" height="80">
+            <circle class="timer-circle-bg" cx="40" cy="40" r="37" />
+            <circle class="timer-circle" id="circleB" cx="40" cy="40" r="37" />
+          </svg>
+          <div class="timer-text" id="timerB">20</div>
+        </div>
+        <div class="board"></div>
+        <div class="feedback"></div>
+        <div class="action-area"></div>
+      </div>
+    </div>
+
+    <div id="winnerModal">
+      <div
+        style="
+          text-align: center;
+          background: #2d3436;
+          padding: 40px;
+          border-radius: 20px;
+          border: 2px solid var(--neon-blue);
+        "
+      >
+        <div id="finalResults"></div>
+        <button onclick="location.reload()">Play Again</button>
+      </div>
+    </div>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script> -->
+    <script>
+      // Function para mag-play ng SFX
+      function playSound(fileName) {
+        const audio = new Audio(`assets/sound/${fileName}`);
+        audio.play().catch((e) => console.log("Audio play failed: ", e));
+      }
+      // Background Music
+      const bgMusic = new Audio("assets/sound/bgm.mp3");
+      bgMusic.loop = true;
+      bgMusic.volume = 0.2;
+
+      let teamQuestions = {
+        teamA: [],
+        teamB: [],
+      };
+      const rawQuestions = [
+        {
+          type: "word",
+          questionText: "私はもう宿題を終えました。",
+          sentence: "I have already finished my homework.",
+          letters: ["I", "have", "already", "finished", "my", "homework."],
+        },
+        {
+          type: "word",
+          questionText: "私はちょうど昼ごはんを作ったところです。",
+          sentence: "I have just made lunch.",
+          letters: ["I", "have", "just", "made", "lunch."],
+        },
+        {
+          type: "word",
+          questionText: "私は3時間サッカーをしています。",
+          sentence: "I have been playing soccer for three hours.",
+          letters: [
+            "I",
+            "have",
+            "been",
+            "playing",
+            "soccer",
+            "for",
+            "three",
+            "hours.",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "私はもうその映画を見ました。",
+          sentence: "I have already seen that movie.",
+          letters: ["I", "have", "already", "seen", "that", "movie."],
+        },
+        {
+          type: "word",
+          questionText: "私はまだその本を読み終えていません。",
+          sentence: "I haven't read the book yet.",
+          letters: ["I", "haven't", "read", "the", "book", "yet."],
+        },
+        {
+          type: "word",
+          questionText: "彼はちょうど駅に着いたところです。",
+          sentence: "He has just arrived at the station.",
+          letters: ["He", "has", "just", "arrived", "at", "the", "station."],
+        },
+        {
+          type: "word",
+          questionText: "あなたはテストのために勉強していますか。",
+          sentence: "Have you been studying for the test?",
+          letters: ["Have", "you", "been", "studying", "for", "the", "test."],
+        },
+        {
+          type: "word",
+          questionText: "彼女は昨日から宿題をしていますか。",
+          sentence: "Has she been doing her homework since yesterday?",
+          letters: [
+            "Has",
+            "she",
+            "been",
+            "doing",
+            "her",
+            "homework",
+            "since",
+            "yesterday?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "彼は長い間スマートフォンを使っていますか。",
+          sentence: "Has he been using his computer for a long time?",
+          letters: [
+            "Has",
+            "he",
+            "been",
+            "using",
+            "his",
+            "computer",
+            "for",
+            "a",
+            "long",
+            "time?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "あなたはどのくらい英語を勉強していますか。",
+          sentence: "How long have you been studying English?",
+          letters: [
+            "How",
+            "long",
+            "have",
+            "you",
+            "been",
+            "studying",
+            "English?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "あなたはどのくらいテニスをしていますか。",
+          sentence: "How long have you been practicing tennis?",
+          letters: [
+            "How",
+            "long",
+            "have",
+            "you",
+            "been",
+            "practicing",
+            "tennis?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "あなたは彼女とどのくらい友達ですか。",
+          sentence: "How long have you been friends with her?",
+          letters: [
+            "How",
+            "long",
+            "have",
+            "you",
+            "been",
+            "friends",
+            "with",
+            "her?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "あなたはどのくらい東京に住んでいますか。",
+          sentence: "How long have you been living in Tokyo?",
+          letters: [
+            "How",
+            "long",
+            "have",
+            "you",
+            "been",
+            "living",
+            "in",
+            "Tokyo?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "彼はどのくらいスマートフォンを使っていますか。",
+          sentence: "How long has he been using his smartphone?",
+          letters: [
+            "How",
+            "long",
+            "has",
+            "he",
+            "been",
+            "using",
+            "his",
+            "smartphone?",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "あなたは一生懸命バスケットボールを練習しています。",
+          sentence: "You have been practicing basketball very hard.",
+          letters: [
+            "You",
+            "have",
+            "been",
+            "practicing",
+            "basketball",
+            "very",
+            "hard.",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "彼は朝からゲームをしています。",
+          sentence: "He has been playing video games since morning.",
+          letters: [
+            "He",
+            "has",
+            "been",
+            "playing",
+            "video",
+            "games",
+            "since",
+            "morning.",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "彼女は2週間その小説を読んでいます。",
+          sentence: "She has been reading that novel for two weeks.",
+          letters: [
+            "She",
+            "has",
+            "been",
+            "reading",
+            "that",
+            "novel",
+            "for",
+            "two",
+            "weeks.",
+          ],
+        },
+        {
+          type: "word",
+          questionText: "私の両親は10年間ここで働いています。",
+          sentence: "My parents have been working here for ten years.",
+          letters: [
+            "My",
+            "parents",
+            "have",
+            "been",
+            "working",
+            "here",
+            "for",
+            "ten",
+            "years.",
+          ],
+        },
+      ];
+      let teamIndices = { teamA: 0, teamB: 0 },
+        teamScores = { teamA: 0, teamB: 0 },
+        intervals = {};
+
+      // I-initialize ang random questions para sa bawat team
+      function initGame() {
+        // Gagamitin natin ang spread operator [...] para hindi ma-modify ang original na rawQuestions
+        teamQuestions.teamA = shuffleArray([...rawQuestions]);
+        teamQuestions.teamB = shuffleArray([...rawQuestions]);
+
+        renderTeam("teamA");
+        renderTeam("teamB");
+      }
+      function renderTeam(teamId) {
+        const box = document.getElementById(teamId);
+        const qIdx = teamIndices[teamId];
+        // DITO: Gagamit na tayo ng teamQuestions
+        const qList = teamQuestions[teamId];
+        // --- DITO ANG COUNTER LOGIC ---
+        const counterEl = document.getElementById(
+          `counter${teamId.replace("team", "")}`,
+        );
+        if (qIdx < qList.length) {
+          counterEl.innerText = `${qIdx + 1}/${qList.length}`;
+        } else {
+          counterEl.innerText = ""; // Burahin kung tapos na
+        }
+        // 1. Logic kung tapos na ang lahat ng questions para sa team na ito
+        if (qIdx >= qList.length) {
+          clearInterval(intervals[teamId]); // Ihinto ang timer
+          box.querySelector(".timer-container").style.display = "none";
+
+          // I-display ang "Waiting" screen
+          box.querySelector(".board").innerHTML = `
+      <div style="padding: 40px 0; text-align: center;">
+        <h2 style="color: #00d2ff;">Quiz Finished!</h2>
+        <div style="font-size: 4rem; font-weight: bold; margin: 20px 0;">${teamScores[teamId]}</div>
+        <div style="font-size: 1.2rem; color: #888; font-style: italic;">
+          Waiting for the other team to finish...
+        </div>
+      </div>
+    `;
+
+          // Burahin ang feedback at action area para malinis
+          box.querySelector(".feedback").innerHTML = "";
+          box.querySelector(".action-area").innerHTML = "";
+
+          // 2. Automatic check: I-trigger ang Victory Modal kung tapos na parehong teams
+          checkWinner();
+          return;
+        }
+
+        // 3. Kung may tanong pa, i-render ang normal board
+        const q = qList[qIdx];
+        box.querySelector(".timer-container").style.display = "block";
+        box.querySelector(".feedback").innerHTML = "";
+
+        box.querySelector(".board").innerHTML = `
+    <h1 style="margin-bottom: 20px;">${q.questionText}</h1>
+    <div style="margin-bottom: 25px;">
+     ${shuffleArray([...q.letters])
+       .map(
+         (l) =>
+           `<span class="tile" onclick="moveLetter(this, '${teamId}')">${l}</span>`,
+       )
+       .join("")}
+    </div>
+    <div class="slots-area">
+      ${(q.type === "word" ? q.sentence.split(" ") : q.sentence.split("")).map(() => `<span class="slot"></span>`).join("")}
+    </div>
+  `;
+
+        // 4. Ilagay ang Reset button sa action area
+        box.querySelector(".action-area").innerHTML = `
+    <button onclick="resetBoard('${teamId}')">Reset</button>
+  `;
+      }
+      function startGame() {
+        bgMusic.play();
+        // Itago ang modal
+        document.getElementById("howToModal").style.display = "none";
+
+        // Simulan ang timer para sa parehong team
+        startTimer("teamA");
+        startTimer("teamB");
+      }
+      // Hamburger Logic
+      document.getElementById("hamburger").addEventListener("click", () => {
+        document.getElementById("settingsModal").style.display = "flex";
+      });
+
+      // Generic Close function
+      function closeModal(id) {
+        document.getElementById(id).style.display = "none";
+      }
+
+      // End Game Logic
+      function manualEndGame() {
+        closeModal("settingsModal");
+        showWinnerModal(); // Siguraduhin na ang showWinnerModal() ay nasa code mo
+      }
+
+      function startTimer(teamId) {
+        let t = 20;
+        const el = document.getElementById(
+          `timer${teamId.replace("team", "")}`,
+        );
+        const circle = document.getElementById(
+          `circle${teamId.replace("team", "")}`,
+        );
+        clearInterval(intervals[teamId]);
+        circle.style.strokeDashoffset = 0;
+        intervals[teamId] = setInterval(() => {
+          t--;
+          el.innerText = t;
+          circle.style.strokeDashoffset = (232 / 20) * (20 - t);
+          if (t <= 0) {
+            clearInterval(intervals[teamId]);
+            checkAnswer(teamId);
+          }
+        }, 1000);
+      }
+      function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+      }
+      function moveLetter(el, teamId) {
+        playSound("click.mp3");
+        const box = document.getElementById(teamId);
+        const slots = Array.from(box.querySelectorAll(".slot"));
+        const emptySlot = slots.find((s) => !s.innerText);
+        if (emptySlot) {
+          emptySlot.innerText = el.innerText;
+          el.style.display = "none";
+          if (!slots.find((s) => !s.innerText))
+            setTimeout(() => checkAnswer(teamId), 300);
+        }
+      }
+
+      function resetBoard(teamId) {
+        const box = document.getElementById(teamId);
+        box.querySelectorAll(".slot").forEach((s) => {
+          const tile = Array.from(box.querySelectorAll(".tile")).find(
+            (t) => t.innerText === s.innerText && t.style.display === "none",
+          );
+          if (tile) {
+            tile.style.display = "inline-block";
+            s.innerText = "";
+          }
+        });
+      }
+
+      function checkAnswer(teamId) {
+        clearInterval(intervals[teamId]);
+
+        const box = document.getElementById(teamId);
+        const q = teamQuestions[teamId][teamIndices[teamId]];
+
+        const allTiles = box.querySelectorAll(".tile");
+        allTiles.forEach((tile) => {
+          tile.classList.add("disabled");
+          tile.style.pointerEvents = "none";
+        });
+
+        const target =
+          q.type === "word" ? q.sentence.split(" ") : q.sentence.split("");
+        let pts = 0;
+
+        box.querySelectorAll(".slot").forEach((s, i) => {
+          const isCorrect = s.innerText === target[i];
+          if (isCorrect) pts++;
+          s.classList.add(isCorrect ? "correct" : "incorrect");
+          s.innerHTML = `<span class="result-icon">${isCorrect ? "✔" : "✘"}</span><span>${s.innerText}</span>`;
+        });
+
+        // --- DITO NATIN ITATAWAG ANG FLOATER ---
+        if (pts > 0) {
+          playSound("correct.mp3");
+          showScoreFloater(teamId, pts);
+        }
+        // ----------------------------------------
+
+        teamScores[teamId] += pts;
+        box.querySelector(".score").innerText = teamScores[teamId];
+
+        // ... (ituloy ang natitirang logic ng checkAnswer)
+        const feedbackArea = box.querySelector(".feedback");
+        const answerTiles = target
+          .map((word) => `<span class="correct-answer-tile">${word}</span>`)
+          .join("");
+
+        feedbackArea.innerHTML = `
+    <div style="margin-top: 20px;">
+      <div style="font-size: 0.8rem; color: #888; margin-bottom: 8px; text-transform: uppercase;">Correct Answer:</div>
+      <div class="correct-answer-container">${answerTiles}</div>
+    </div>
+  `;
+
+        const isLastQuestion =
+          teamIndices[teamId] === teamQuestions[teamId].length - 1;
+
+        if (isLastQuestion) {
+          // Imbes na "Next" button, ipakita na ang "Finished" status at i-trigger agad ang winner check
+          box.querySelector(".action-area").innerHTML =
+            `<button style="background: #27ae60;">Finished!</button>`;
+
+          // I-advance ang index para maging "tapos na" ang status sa renderTeam
+          teamIndices[teamId]++;
+
+          // I-trigger ang winner check agad pagkatapos ng maikling delay para makita ng player ang score
+          setTimeout(() => {
+            renderTeam(teamId); // Update ang UI sa "Quiz Finished"
+            checkWinner(); // I-check kung panalo na
+          }, 1500);
+        } else {
+          // Kung hindi pa huli, ipakita ang "Next Question" button
+          box.querySelector(".action-area").innerHTML =
+            `<button onclick="next('${teamId}')">Next Question</button>`;
+        }
+        `<button onclick="next('${teamId}')">Next Question</button>`;
+      }
+
+      function next(teamId) {
+        // I-increment ang index
+        teamIndices[teamId]++;
+
+        // I-check kung ito na ang huling question para sa team na ito
+        if (teamIndices[teamId] >= teamQuestions[teamId].length) {
+          // Kung tapos na ang lahat, tawagin ang checkWinner
+          renderTeam(teamId); // Ito ang magpapakita ng "Quiz Finished!" message sa board
+          checkWinner(); // I-trigger ang logic para sa winner modal
+        } else {
+          // Kung may kasunod pa, i-render at i-start ang timer
+          renderTeam(teamId);
+          startTimer(teamId);
+        }
+      }
+      function triggerApplause() {
+        // Mag-play ng Victory Sound
+        playSound("victory.mp3");
+        for (let i = 0; i < 20; i++) {
+          const span = document.createElement("span");
+          span.innerHTML = "👏";
+          span.className = "applause";
+          span.style.left = Math.random() * 100 + "vw";
+          span.style.animationDelay = Math.random() * 1 + "s";
+          document.body.appendChild(span);
+          setTimeout(() => span.remove(), 2000);
+        }
+      }
+
+      function checkWinner() {
+        // 1. I-check kung pareho nang lampas sa dami ng questions ang indices ng Team A at B
+        if (
+          teamIndices.teamA >= rawQuestions.length &&
+          teamIndices.teamB >= rawQuestions.length
+        ) {
+          // 2. Patigilin ang anumang tumatakbong timer
+          clearInterval(intervals.teamA);
+          clearInterval(intervals.teamB);
+
+          // 3. I-trigger ang visual effects (applause)
+          triggerApplause();
+
+          // 4. I-compute kung sino ang panalo
+          let winnerText =
+            teamScores.teamA > teamScores.teamB
+              ? "TEAM A WINS!"
+              : teamScores.teamB > teamScores.teamA
+                ? "TEAM B WINS!"
+                : "IT'S A DRAW!";
+
+          // 5. I-display ang modal
+          document.getElementById("winnerModal").style.display = "flex";
+          document.getElementById("finalResults").innerHTML = `
+      <h2 style="margin: 0; color: #00d2ff;">${winnerText}</h2>
+      <br>
+      <div style="font-size: 1.2rem; line-height: 2;">
+          Team A Total Score: ${teamScores.teamA} <br>
+          Team B Total Score: ${teamScores.teamB}
+      </div>
+    `;
+        }
+      }
+      function showScoreFloater(teamId, points) {
+        const box = document.getElementById(teamId);
+        const floater = document.createElement("div");
+        floater.className = "score-floater";
+        floater.innerText = `+${points}`;
+
+        box.style.position = "relative";
+        box.appendChild(floater);
+
+        // Burahin pagkatapos ng 3 segundo (3000ms) para sakto sa 3s animation
+        setTimeout(() => floater.remove(), 3000);
+      }
+      function showWinnerModal() {
+        // Patigilin lahat ng timers
+        clearInterval(intervals["teamA"]);
+        clearInterval(intervals["teamB"]);
+
+        // Ipakita ang modal
+        document.getElementById("winnerModal").style.display = "flex";
+
+        let winnerText =
+          teamScores.teamA > teamScores.teamB
+            ? "BOYS WINS!"
+            : teamScores.teamB > teamScores.teamA
+              ? "GIRLS WINS!"
+              : "IT'S A DRAW!";
+
+        document.getElementById("finalResults").innerHTML = `
+    <h2 style="margin: 0; color: #00d2ff;">${winnerText}</h2>
+    <br>
+    <div style="font-size: 1.2rem; line-height: 2;">
+        BOYS Score: ${teamScores.teamA} <br>
+        GIRLS Score: ${teamScores.teamB}
+    </div>
+    <br>
+    <p style="font-weight: bold; font-style: italic;">Game Ended!</p>
+  `;
+
+        // Mag-trigger ng applause kung gusto mo
+        triggerApplause();
+      }
+
+      initGame();
+    </script>
+  </body>
+</html>
